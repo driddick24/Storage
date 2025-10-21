@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AfroTech 2025 Assistant</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; margin: 0; background: #0b0b0c; color: #f5f5f5; }
+      header { padding: 20px; background: linear-gradient(90deg, #111827, #3b82f6 70%); }
+      header h1 { margin: 0; font-size: 20px; }
+      .container { max-width: 880px; margin: 0 auto; padding: 16px; }
+      #chat { border: 1px solid #1f2937; border-radius: 12px; padding: 12px; height: 65vh; overflow: auto; background: #0f172a; }
+      .msg { margin: 8px 0; padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; line-height: 1.4; }
+      .user { background: #1f2937; align-self: flex-end; }
+      .assistant { background: #111827; }
+      #inputRow { display: flex; gap: 8px; margin-top: 12px; }
+      #prompt { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #374151; background: #0b1220; color: #e5e7eb; }
+      button { padding: 10px 16px; border: 0; border-radius: 10px; background: #3b82f6; color: white; cursor: pointer; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .small { color: #9ca3af; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <h1>AfroTech 2025 Assistant</h1>
+        <div class="small">Ask about schedule, speakers, venue, tickets, travel, and FAQs.</div>
+      </div>
+    </header>
+    <main class="container">
+      <div id="chat"></div>
+      <div id="inputRow">
+        <input id="prompt" placeholder="Ask a question" />
+        <button id="send">Send</button>
+      </div>
+    </main>
+    <script>
+      const chat = document.getElementById('chat');
+      const promptEl = document.getElementById('prompt');
+      const sendBtn = document.getElementById('send');
+      const messages = [];
+
+      function add(role, content) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + role;
+        div.textContent = content;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      async function send() {
+        const q = promptEl.value.trim();
+        if (!q) return;
+        promptEl.value = '';
+        messages.push({ role: 'user', content: q });
+        add('user', q);
+        sendBtn.disabled = true;
+        try {
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages })
+          });
+          const data = await resp.json();
+          const reply = data.reply || '(no reply)';
+          messages.push({ role: 'assistant', content: reply });
+          add('assistant', reply);
+        } catch (e) {
+          add('assistant', 'Error: ' + e.message);
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener('click', send);
+      promptEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    </script>
+  </body>
+</html>
